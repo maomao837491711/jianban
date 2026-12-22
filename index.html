@@ -17,7 +17,7 @@
      间距：4/8/12/16；卡片内边距 16；卡片间距 12；圆角 14 */
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{background:radial-gradient(120% 500px at 50% -80px,rgba(247,147,26,.09),transparent 60%),#0d1117;color:#c9d1d9;font-family:-apple-system,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;margin:0;
-    padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    min-height:100dvh;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
     display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1.45}
   header{width:100%;max-width:600px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
   h1{font-size:15px;margin:0;color:#e6edf3;letter-spacing:.5px}
@@ -125,7 +125,7 @@
   .scen-btn{background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:16px;padding:6px 2px;font-size:12px;cursor:pointer;white-space:nowrap;min-width:0}
   .scen-btn{transition:all .2s}.scen-btn.on{background:#d29922;border-color:#d29922;color:#0d1117;font-weight:700;box-shadow:0 2px 10px rgba(210,153,34,.45)}
   /* 底部标签栏 */
-  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,17,23,.96);border-top:1px solid #30363d;
+  nav{position:fixed;left:0;right:0;bottom:0;transform:translateZ(0);background:rgba(13,17,23,.96);border-top:1px solid #30363d;
     padding-bottom:env(safe-area-inset-bottom);z-index:10}
   nav .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
   nav button{background:none;border:none;color:#8b949e;font-size:12px;padding:9px 0 8px;cursor:pointer;line-height:1.35;min-height:52px}
