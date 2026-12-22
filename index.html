@@ -1,396 +1,718 @@
-<!DOCTYPE html>  
-<html lang="zh-CN">  
-<head>  
-    <meta charset="UTF-8">  
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">  
-    <title>市场周期监控</title>  
-    <link rel="icon" href="https://maomao837491711.github.io/jianban/jianbanlogo3.png">  
-    <link rel="apple-touch-icon" sizes="180x180" href="https://maomao837491711.github.io/jianban/jianbanlogo3.png">  
-    <meta name="apple-mobile-web-app-capable" content="yes">  
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">  
-    <meta name="theme-color" content="#0d1117">  
-  
-    <style>  
-        /* ==================== 1. 原有样式 (绝对保留) ==================== */
-        body { background-color: #0d1117; color: #c9d1d9; font-family: -apple-system, "SF Pro Text", sans-serif; margin: 0; padding: 20px 15px; display: flex; flex-direction: column; align-items: center; }  
-        h1 { font-size: 1.2rem; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; width: 100%; max-width: 600px; justify-content: space-between; }  
-        .container { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 15px; }  
-          
-        .card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 15px 20px; position: relative; overflow: hidden; }  
-        .pred-card { border: 1px solid #d29922; background: linear-gradient(180deg, rgba(210, 153, 34, 0.05) 0%, #161b22 100%); }  
-          
-        .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); align-items: center; font-size: 0.9rem; }  
-        .row:last-child { border-bottom: none; }  
-        .label { color: #8b949e; }  
-        .val { font-family: monospace; font-weight: bold; color: #e6edf3; }  
-          
-        .green { color: #3fb950 !important; }  
-        .red { color: #ff7b72 !important; }  
-        .gold { color: #d29922 !important; }  
-        .white { color: #ffffff !important; }  
-        .bright-red { color: #ff3333 !important; text-shadow: 0 0 10px rgba(255, 51, 51, 0.2); }  
-          
-        .bg-btc { background-color: #f7931a !important; }  
-        .bg-ltc { background-color: #345d9d !important; }  
-        .card.btc { border-left: 4px solid #f7931a; }  
-        .card.ltc { border-left: 4px solid #345d9d; }  
-  
-        .progress-box { margin-top: 12px; background: #21262d; border-radius: 6px; height: 8px; overflow: hidden; width: 100%; }  
-        .progress-fill { height: 100%; border-radius: 6px; transition: width 0.5s; display: block; width: 0%; }  
-          
-        .timer-box { background: rgba(0,0,0,0.2); margin-top: 15px; padding: 15px; border-radius: 8px; text-align: center; border: 1px solid #30363d; }  
-        .big-time { font-size: 1.5rem; font-weight: 800; color: #58a6ff; margin: 5px 0; letter-spacing: 0.5px; font-family: monospace; }  
-          
-        .btn { margin-top: 30px; padding: 12px 30px; background: #238636; color: white; border: none; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; transition: opacity 0.2s; width: 100%; }  
-        .btn:active { opacity: 0.8; }  
-        .btn:disabled { background: #30363d; color: #8b949e; cursor: not-allowed; opacity: 1; }  
-        .tip { font-size: 12px; color: #484f58; margin-top: 10px; text-align: center; width: 100%; }  
-          
-        .pulse-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: #3fb950; margin-left: 8px; opacity: 0; transition: opacity 0.3s; }  
-        .pulse-active { opacity: 1; }  
-        .update-time { font-size: 0.7rem; color: #8b949e; margin-top: 4px; text-align: right; }  
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>市场周期监控 · 减半周期看板</title>
+<meta name="description" content="BTC 历史周期对照、减半倒计时与矿机关机币价三档支撑监控">
+<link rel="icon" href="jianbanlogo3.png">
+<link rel="apple-touch-icon" sizes="180x180" href="jianbanlogo3.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="周期监控">
+<meta name="theme-color" content="#0d1117">
+<style>
+  /* ===== v3 视觉尺度（全站一套） =====
+     字号：hero 34 / 大数字 28 / 标题 15 / 正文 14 / 小字 12 / 微字 11
+     间距：4/8/12/16；卡片内边距 16；卡片间距 12；圆角 14 */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{background:radial-gradient(120% 500px at 50% -80px,rgba(247,147,26,.09),transparent 60%),#0d1117;color:#c9d1d9;font-family:-apple-system,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;margin:0;
+    padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+    display:flex;flex-direction:column;align-items:center;font-size:14px;line-height:1.45}
+  header{width:100%;max-width:600px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  h1{font-size:15px;margin:0;color:#e6edf3;letter-spacing:.5px}
+  #refresh-btn{width:44px;height:44px;border-radius:12px;border:1px solid #2b333f;background:linear-gradient(180deg,#1a212c,#141a23);color:#58a6ff;font-size:20px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  #refresh-btn:disabled{color:#8b949e}
+  .container{width:100%;max-width:600px;display:flex;flex-direction:column;gap:12px}
+  .card{background:linear-gradient(180deg,#1a212c,#141a23);border:1px solid #2b333f;border-radius:16px;padding:16px;position:relative;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .pred-card{border-color:rgba(210,153,34,.3);background:linear-gradient(180deg,rgba(210,153,34,.08),#141a23 55%);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .card-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .card-title .t{font-weight:700;color:#e6edf3;font-size:15px;white-space:nowrap}
+  .badges{display:flex;gap:6px;flex:none}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;border:1px solid #30363d;color:#8b949e;white-space:nowrap;line-height:1.5}
+  .badge.pred{color:#d29922;border-color:rgba(210,153,34,.3)}
+  .badge.fact{color:#58a6ff;border-color:rgba(88,166,255,.45)}
+  /* 统一行结构：标签列固定宽 + 值 nowrap 右对齐，零断行 */
+  .row{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;
+    padding:8px 0;border-bottom:1px solid rgba(255,255,255,.05);font-size:14px}
+  .row2{grid-template-columns:1fr auto}
+  .row:last-child{border-bottom:none}
+  .label{color:#8b949e;white-space:nowrap}
+  .mid{color:#c9d1d9;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .val{font-weight:700;color:#e6edf3;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .green{color:#3fb950!important}.red{color:#ff7b72!important}.gold{color:#d29922!important}.white{color:#fff!important}
+  .muted{color:#8b949e;font-size:12px;white-space:nowrap}
+  .note{color:#8b949e;font-size:11px;margin-top:8px;line-height:1.5}
+  .hidden{display:none!important}
+  /* 现价 */
+  .hero-line{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .hero-price{font-size:36px;font-weight:800;background:linear-gradient(180deg,#fff,#c9d1d9);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:.5px;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+  .chg{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hero-meta{display:flex;justify-content:space-between;gap:10px;margin-top:6px;color:#8b949e;font-size:12px}
+  .hero-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .err{display:none;margin-top:10px;padding:8px 10px;border:1px solid rgba(255,123,114,.45);background:rgba(255,123,114,.08);color:#ff7b72;border-radius:8px;font-size:12px;line-height:1.5}
+  .err.show{display:block}
+  /* 周期大数字 */
+  .big2{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;padding:4px 0 2px}
+  .big2 .n{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+  .big2 .c{font-size:12px;color:#8b949e;margin-top:2px}
+  .conclusion{text-align:center;color:#8b949e;font-size:12px;margin:10px 0 2px;white-space:nowrap}
+  /* 时间轴：短标签 + 区间带 + 碰撞错层，防叠字 */
+  .timeline{position:relative;margin:22px 6px 26px;height:22px}
+  .tl-line{position:absolute;left:0;right:0;top:9px;height:4px;border-radius:2px;background:#21262d}
+  .tl-done{position:absolute;left:0;top:9px;height:4px;border-radius:2px;background:linear-gradient(90deg,#3fb950,#d29922,#ff7b72)}
+  .tl-pt{position:absolute;top:4px;width:13px;height:13px;border-radius:50%;transform:translateX(-50%);border:2px solid #0d1117;z-index:2}
+  .tl-lb{position:absolute;top:22px;transform:translateX(-50%);font-size:11px;color:#8b949e;white-space:nowrap;line-height:1.3}
+  .tl-lb.up{top:-18px;color:#e6edf3;font-weight:700}
+  /* 信号迷你三列 */
+  .signals{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  .signal{background:rgba(0,0,0,.22);border:1px solid #2b333f;border-radius:12px;padding:12px 6px;text-align:center;min-width:0;transition:background .4s,border-color .4s}
+  .signal.sig-g{background:rgba(63,185,80,.07);border-color:rgba(63,185,80,.35)}
+  .signal.sig-y{background:rgba(210,153,34,.08);border-color:rgba(210,153,34,.4)}
+  .signal.sig-r{background:rgba(255,51,51,.07);border-color:rgba(255,51,51,.38)}
+  .signal .dot{width:13px;height:13px;border-radius:50%;margin:0 auto 5px;background:#484f58}
+  .signal .dot.g{background:#3fb950;box-shadow:0 0 9px rgba(63,185,80,.7)}
+  .signal .dot.y{background:#d29922;box-shadow:0 0 9px rgba(210,153,34,.7)}
+  .signal .dot.r{background:#ff3333;box-shadow:0 0 9px rgba(255,51,51,.7)}
+  .signal .sn{font-size:12px;font-weight:700;color:#e6edf3;white-space:nowrap}
+  .signal .sp{font-size:15px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;margin-top:2px;white-space:nowrap}
+  .signal .sg{font-size:11px;color:#8b949e;margin-top:2px;font-variant-numeric:tabular-nums;line-height:1.45;overflow-wrap:anywhere}
+  /* 图表 */
+  .chart-title{font-size:12px;color:#8b949e;margin:2px 0 6px}
+  .bar-row{display:grid;grid-template-columns:66px 1fr 72px;gap:8px;align-items:center;padding:5px 0;font-size:12px}
+  .bar-row .bl{color:#8b949e;white-space:nowrap}
+  .bar-row .bv{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:#e6edf3;white-space:nowrap}
+  .bar-track{background:#21262d;border-radius:5px;height:14px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:5px;transition:width .6s ease}
+  .bar-fill.hist{background:#8b949e}
+  .bar-fill.cur{background:#ff7b72}
+  .bar-fill.pred{background:repeating-linear-gradient(45deg,rgba(210,153,34,.9) 0 6px,rgba(210,153,34,.35) 6px 12px)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#8b949e;margin-top:10px}
+  .legend i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;font-variant-numeric:tabular-nums}
+  th{color:#8b949e;font-weight:600;text-align:right;padding:6px 3px;border-bottom:1px solid #30363d;white-space:nowrap}
+  td{padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.05);text-align:right;color:#e6edf3;white-space:nowrap;line-height:1.4}
+  th:first-child,td:first-child{text-align:left}
+  /* 减半 */
+  .coin-head{display:flex;justify-content:space-between;align-items:center}
+  .coin-name{font-size:15px;font-weight:700;color:#fff;white-space:nowrap}
+  .coin-sym{background:#30363d;padding:2px 7px;border-radius:4px;font-size:12px;color:#e6edf3;font-weight:700}
+  .coin-timer{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:8px 0 2px}
+  .big-time{font-size:28px;font-weight:800;color:#58a6ff;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .card.btc{border-left:4px solid #f7931a}.card.ltc{border-left:4px solid #345d9d}
+  .card.bch{border-left:4px solid #0ac18e}.card.zec{border-left:4px solid #f4b728}
+  .bg-btc{background:#f7931a}.bg-ltc{background:#345d9d}.bg-bch{background:#0ac18e}.bg-zec{background:#f4b728}
+  .progress-box{margin-top:10px;background:#21262d;border-radius:6px;height:8px;overflow:hidden}
+  .progress-fill{height:100%;border-radius:6px;transition:width .6s ease;width:0%;filter:saturate(1.15)}
+  .prog-meta{display:flex;justify-content:space-between;font-size:12px;color:#8b949e;margin:5px 0 4px;font-variant-numeric:tabular-nums}
+  .prog-meta span{white-space:nowrap}
+  /* 矿机 */
+  .miner-item{background:linear-gradient(180deg,#1a212c,#141a23);border:1px solid #2b333f;border-radius:14px;padding:16px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+  .miner-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .miner-name{font-weight:700;color:#e6edf3;white-space:nowrap}
+  .miner-spec{font-size:11px;color:#8b949e;background:rgba(110,118,129,.12);padding:2px 6px;border-radius:4px;white-space:nowrap}
+  .miner-status{font-size:12px;font-weight:700;white-space:nowrap;margin-left:auto;text-align:right}
+  .shutdown-price{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  input[type=range]{width:100%;accent-color:#d29922;height:36px;margin:4px 0 0;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{width:26px;height:26px}
+  .elec-num{width:76px;background:#0d1117;border:1px solid #30363d;border-radius:6px;color:#fff;padding:6px 8px;font-size:14px;text-align:right;font-variant-numeric:tabular-nums}
+  .range-row{display:grid;grid-template-columns:56px 1fr;gap:8px;align-items:center;padding:7px 0 2px;font-size:12px}
+  .range-track{position:relative;background:#21262d;border-radius:5px;height:16px}
+  .range-fill{position:absolute;top:3px;height:10px;border-radius:5px;opacity:.9;box-shadow:0 0 8px rgba(255,255,255,.08)}
+  .range-price{position:absolute;top:-3px;width:3px;height:22px;background:#58a6ff;border-radius:2px;transform:translateX(-50%);box-shadow:0 0 8px rgba(88,166,255,.9)}
+  .range-meta{text-align:right;color:#8b949e;font-size:11px;margin:2px 0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ref-line{color:#8b949e;font-size:12px;margin-top:10px;line-height:1.6;font-variant-numeric:tabular-nums}
+  .scen-btn{background:#21262d;border:1px solid #30363d;color:#8b949e;border-radius:16px;padding:6px 2px;font-size:12px;cursor:pointer;white-space:nowrap;min-width:0}
+  .scen-btn{transition:all .2s}.scen-btn.on{background:#d29922;border-color:#d29922;color:#0d1117;font-weight:700;box-shadow:0 2px 10px rgba(210,153,34,.45)}
+  /* 底部标签栏 */
+  nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,17,23,.96);border-top:1px solid #30363d;
+    padding-bottom:env(safe-area-inset-bottom);z-index:10}
+  nav .in{max-width:600px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+  nav button{background:none;border:none;color:#8b949e;font-size:12px;padding:9px 0 8px;cursor:pointer;line-height:1.35;min-height:52px}
+  nav button .ic{display:block;font-size:18px;line-height:1.2}
+  nav button.on{color:#f0b72f;font-weight:700}
+  @media (max-width:360px){
+    .hero-price{font-size:30px}.big2 .n{font-size:24px}
+    .row{grid-template-columns:76px 1fr auto;gap:8px;font-size:13px}
+    .row.row2{grid-template-columns:1fr auto}
+    table{font-size:11px}
+    .signal .sp{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<header><h1>📊 市场周期监控</h1><button id="refresh-btn" onclick="manualRefresh()" aria-label="刷新">↻</button></header>
 
-        /* ==================== 2. 矿机版块样式 ==================== */
-        .hidden { display: none !important; }
-        
-        /* 镂空入口按钮 */
-        .btn-outline { background: transparent; border: 1px solid #30363d; color: #58a6ff; margin-top: 15px; margin-bottom: -10px; }
-        
-        /* 列表样式 */
-        .miner-item { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 15px; margin-bottom: 10px; }
-        .miner-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .miner-name { font-weight: bold; color: #e6edf3; font-size: 1rem; }
-        .miner-spec { font-size: 0.75rem; color: #8b949e; background: rgba(110,118,129,0.1); padding: 2px 6px; border-radius: 4px; }
-        .shutdown-price { font-family: monospace; font-size: 1.2rem; font-weight: bold; }
-    </style>  
-</head>  
-<body>  
-  
-    <h1 id="main-title">
-        <span>📊 市场周期监控</span>
-        <!-- 返回按钮 -->
-        <button id="back-btn" class="hidden" style="background:none; border:none; color:#58a6ff; font-size:0.9rem; cursor:pointer;" onclick="showHome()">
-            ↩ 返回首页
-        </button>
-    </h1>  
-  
-    <!-- ==================== 首页 (Home) ==================== -->
-    <div id="home-container" class="container">  
-        <div class="card pred-card">  
-            <div class="row" style="border-bottom:none; padding-bottom:15px;">  
-                <span class="gold">🔮 周期预测</span>  
-                <span id="today-date" style="font-size:0.8rem; color:#8b949e">--/--</span>  
-            </div>  
-            <div class="row"><span class="label">🐂 牛市顶点日期</span><span class="val green">2025-10-06</span></div>  
-            <div class="row"><span class="label">🐻 熊市低点日期</span><span class="val red">2026-10-05</span></div>  
-            <div class="row"><span class="label">📈 本轮牛市最高价</span><span class="val green">126,199 U</span></div>  
-            <div class="row"><span class="label">📉 预测熊市低点 (-70%)</span><span class="val red">38,000 U</span></div>  
-            <div style="margin:10px 0; border-top:1px dashed #30363d"></div>  
-            <div class="row"><span class="label">距离牛市顶点已过</span><span class="val" id="peak-days">--</span></div>  
-            <div class="row"><span class="label">距离熊市低点</span><span class="val white" id="bear-days">--</span></div>  
-            <div class="row">  
-                <span class="label">距离最低点还差</span>  
-                <div style="text-align:right">  
-                    <span class="val bright-red" id="price-gap">加载中...</span>  
-                    <span id="status-dot" class="pulse-dot"></span>  
-                </div>  
-            </div>  
-            <div class="update-time" id="last-update-time">等待同步...</div>  
-        </div>  
-  
-        <div class="card btc">  
-            <div class="row" style="margin-bottom:10px">  
-                <span style="font-size:1.3rem; font-weight:bold; color:white">Bitcoin</span>  
-                <span style="background:#30363d; padding:2px 6px; border-radius:4px; font-size:0.8rem">BTC</span>  
-            </div>  
-            <div class="row"><span class="label">当前高度:</span><span class="val" id="btc-height">...</span></div>  
-            <div class="row"><span class="label">减半高度:</span><span class="val">#1,050,000</span></div>  
-            <div class="progress-box"><div id="btc-prog-bar" class="progress-fill bg-btc"></div></div>  
-            <div style="text-align:right; font-size:12px; color:#8b949e; margin-top:4px" id="btc-prog-txt">0.00%</div>  
-            <div class="timer-box">  
-                <div class="label" style="font-size:0.9rem">预计减半倒计时</div>  
-                <div class="big-time" id="btc-timer">--天 --时</div>  
-                <div class="label" style="font-size:0.8rem" id="btc-date">预计: --/--</div>  
-            </div>  
-        </div>  
-  
-        <div class="card ltc">  
-            <div class="row" style="margin-bottom:10px">  
-                <span style="font-size:1.3rem; font-weight:bold; color:white">Litecoin</span>  
-                <span style="background:#30363d; padding:2px 6px; border-radius:4px; font-size:0.8rem">LTC</span>  
-            </div>  
-            <div class="row"><span class="label">当前高度:</span><span class="val" id="ltc-height">...</span></div>  
-            <div class="row"><span class="label">减半高度:</span><span class="val">#3,360,000</span></div>  
-            <div class="progress-box"><div id="ltc-prog-bar" class="progress-fill bg-ltc"></div></div>  
-            <div style="text-align:right; font-size:12px; color:#8b949e; margin-top:4px" id="ltc-prog-txt">0.00%</div>  
-            <div class="timer-box">  
-                <div class="label" style="font-size:0.9rem">预计减半倒计时</div>  
-                <div class="big-time" id="ltc-timer">--天 --时</div>  
-                <div class="label" style="font-size:0.8rem" id="ltc-date">预计: --/--</div>  
-            </div>  
-        </div>  
+<!-- 总览 -->
+<div id="tab-overview" class="container">
+  <div class="card">
+    <div class="card-title"><span class="t">₿ BTC 现价</span></div>
+    <div class="hero-line"><span class="hero-price" id="hero-price">--</span><span class="chg" id="hero-chg">24h --</span></div>
+    <div class="hero-meta"><span id="hero-range"></span><span><span id="last-update-time">正在加载…</span></span></div>
+    <div class="err" id="price-err"></div>
+  </div>
 
-        <!-- 入口按钮 -->
-        <button class="btn btn-outline" onclick="showMiner()">⛏️ 查询矿机关机币价</button>
-  
-        <button id="refresh-btn" class="btn" onclick="manualRefresh()">🔄 手动刷新全部</button>  
-        <div class="tip">价格每 10 秒自动更新 | 数据可视化心跳</div>  
-    </div>  
-
-    <!-- ==================== 3. 矿机版块 (Hidden) ==================== -->
-    <div id="miner-container" class="container hidden">
-        <div class="card">
-            <div class="row" style="border-bottom:none">
-                <span class="gold">⚡ 核心参数</span>
-                <span class="val white" id="miner-live-price">...</span>
-            </div>
-            <div class="row"><span class="label">基准电费</span><span class="val">$0.06 / kWh</span></div>
-            <div class="row"><span class="label">全网难度 (实时)</span><span class="val" id="network-diff">Loading...</span></div>
-        </div>
-
-        <div id="miner-list">
-            <!-- JS 自动填充 -->
-        </div>
-        
-        <!-- 底部文案 (颜色已统一，内容已修改) -->
-        <div class="tip">
-            第一支撑：基础主流机型，抄底第一支撑位。<br>
-            黄金坑：性能均衡主力机型，抄底黄金坑位。<br>
-            钻石坑：旗舰高效机型，抄底钻石坑位。
-        </div>
+  <div class="card pred-card">
+<div class="card-title"><span class="t">🔮 周期位置</span></div>
+    <div class="big2">
+      <div><div class="n red" id="drop-pct">--</div><div class="c" id="drop-label">比牛顶低</div></div>
+      <div><div class="n white" id="peak-days">--</div><div class="c" id="peak-days-label">见顶后</div></div>
     </div>
-  
-    <script>  
-        // 配置
-        const BULL_PEAK = 126199;  
-        const BEAR_LOW = 38000;  
-        const ELEC_COST = 0.06;
-        
-        // === 矿机数据库 (已修正数据) ===
-        const MINERS = [
-            // --- 第一支撑 (High Cost) ---
-            // 修正：172T/3423W, 去除（浸没）
-            { name: "神马 M60", hash: 172, watts: 3423, tag: "第一支撑", color: "#d29922" },
-            // 修正：238T/4736W
-            { name: "神马 M66", hash: 238, watts: 4736, tag: "第一支撑", color: "#d29922" },
+    <div class="timeline" id="cycle-timeline"></div>
+    <div class="conclusion" id="bear-compare">--</div>
+    <div class="row"><span class="label">🐂 本轮牛顶</span><span class="mid">2025-10-06</span><span class="val green">126,199U</span></div>
+    <div class="row row2"><span class="label" id="bear-label">🐻 预测熊底</span><span class="val red">38,000U（-70%）</span></div>
+    <div class="row row2"><span class="label" id="gap-label">距预测价</span><span class="val red" id="price-gap">加载中…</span></div>
+  </div>
 
-            // --- 黄金坑 (Mid Efficiency) ---
-            // 删除 M60S, M63S
-            { name: "海豹 A2 (标准)", hash: 226, watts: 3729, tag: "黄金坑", color: "#e6edf3" }, 
-            { name: "Antminer S21 Hyd.", hash: 335, watts: 5360, tag: "黄金坑", color: "#e6edf3" }, 
+  <div class="card">
+    <div class="card-title"><span class="t">⛏️ 矿机三档支撑</span><span class="muted" id="signal-elec">电费 $0.05/kWh</span></div>
+    <div class="signals" id="signal-grid"><div class="signal"><div class="sn">第一支撑</div><div class="sp">--</div><div class="sg">加载中</div></div><div class="signal"><div class="sn">黄金坑</div><div class="sp">--</div><div class="sg">加载中</div></div><div class="signal"><div class="sn">钻石坑</div><div class="sp">--</div><div class="sg">加载中</div></div>
+    </div>
+    <div class="err" id="miner-err"></div>
+  </div>
+</div>
 
-            // --- 钻石坑 (Top Efficiency) ---
-            // 修正：660T/8250W
-            { name: "海豹 A3 Pro (水冷)", hash: 660, watts: 8250, tag: "钻石坑", color: "#3fb950" }, 
-            { name: "Antminer S23 Hyd.", hash: 580, watts: 5510, tag: "钻石坑", color: "#3fb950" }, 
-            { name: "Antminer U3S23H", hash: 1160, watts: 11020, tag: "钻石坑", color: "#3fb950" }
-        ];
+<!-- 历史 -->
+<div id="tab-history" class="container hidden">
+  <div class="card">
+    <div class="card-title"><span class="t">📚 历史周期</span></div>
+    <div class="chart-title">从牛顶到熊底，一共跌了多少</div>
+    <div id="drawdown-chart"></div>
+    <div class="chart-title" style="margin-top:14px">从牛顶到熊底，用了多久</div>
+    <div id="duration-chart"></div>
+    <div class="legend">
+      <span><i style="background:#8b949e"></i>历史3轮</span>
+      <span><i style="background:#ff7b72"></i><span id="legend-cur">本轮最低</span></span>
+      <span><i style="background:repeating-linear-gradient(45deg,#d29922 0 4px,rgba(210,153,34,.35) 4px 8px)"></i>预测</span>
+    </div>
+    <div style="overflow-x:auto"><table id="history-table">
+      <thead><tr><th>周期</th><th>减半</th><th>牛顶</th><th>熊底</th><th>跌幅</th><th>时长</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+</div>
 
-        // 全局状态
-        let currentPrice = 0;
-        let currentDiff = 0;
+<!-- 减半 -->
+<div id="tab-halving" class="container hidden">
+  <div id="halving-cards" style="display:flex;flex-direction:column;gap:12px"></div>
+</div>
 
-        // === 视图切换 ===
-        function showMiner() {
-            document.getElementById('home-container').classList.add('hidden');
-            document.getElementById('miner-container').classList.remove('hidden');
-            document.getElementById('back-btn').classList.remove('hidden');
-            document.getElementById('main-title').querySelector('span').innerText = "⛏️ 矿机风控雷达";
-            
-            if(currentDiff === 0) fetchDifficulty();
-            else renderMiners();
+<!-- 矿机 -->
+<div id="tab-miner" class="container hidden">
+  <div class="card">
+    <div class="card-title"><span class="t">⚡ 矿机参数</span><span class="val white" id="miner-live-price">...</span></div>
+    <div class="row row2"><span class="label">全网难度</span><span class="val" id="network-diff">加载中…</span></div>
+    <div class="row row2"><span class="label">区块奖励</span><span class="val" id="btc-subsidy">3.125 BTC</span></div>
+    <div class="row row2" style="border-bottom:none"><span class="label">电费（可拖动改）</span>
+      <span><input class="elec-num" id="elec-input" type="number" min="0.02" max="0.30" step="0.005" value="0.05"> <span class="muted">$/kWh</span></span></div>
+    <div class="muted" style="margin-top:8px">拖动滑杆改电费，看关机价怎么变：</div>
+    <input type="range" id="elec-range" min="0.02" max="0.30" step="0.005" value="0.05" aria-label="电费滑杆">
+    <div class="prog-meta"><span>$0.02</span><span>默认 $0.05</span><span>$0.30</span></div>
+    <div class="err" id="miner-err2"></div>
+  </div>
+  <div class="card">
+    <div class="card-title"><span class="t">🎯 三档关机价区间</span></div>
+    <div id="price-scale"></div>
+  </div>
+  <div id="miner-list" style="display:flex;flex-direction:column;gap:12px"></div>
+</div>
+
+<nav><div class="in">
+  <button id="nav-overview" class="on" onclick="showTab('overview')"><span class="ic">📊</span>总览</button>
+  <button id="nav-history" onclick="showTab('history')"><span class="ic">📚</span>历史</button>
+  <button id="nav-halving" onclick="showTab('halving')"><span class="ic">⏳</span>减半</button>
+  <button id="nav-miner" onclick="showTab('miner')"><span class="ic">⛏️</span>矿机</button>
+</div></nav>
+
+<script>
+"use strict";
+/* ============ 配置 ============ */
+const PEAK_DATE = "2025-10-06", PEAK_PRICE = 126199;
+const BEAR_DATE = "2026-10-05", BEAR_PRICE = 38000;   // Su 的预测口径，勿改
+const HISTORY = [
+  {cycle:"第1轮", halving:"2012-11-28", top:"2013-11-30", topPrice:1163,  low:"2015-01-14", lowPrice:152.4,  drawdown:-86.9, days:410},
+  {cycle:"第2轮", halving:"2016-07-09", top:"2017-12-17", topPrice:19666, low:"2018-12-15", lowPrice:3122,   drawdown:-84.1, days:363},
+  {cycle:"第3轮", halving:"2020-05-11", top:"2021-11-10", topPrice:69000, low:"2022-11-21", lowPrice:15479,  drawdown:-77.6, days:376},
+];
+const COINS = [
+  {id:"btc", name:"Bitcoin",      sym:"BTC", cls:"btc", interval:210000,  blockSec:600, baseReward:50, lastDate:"2024-04-20"},
+  {id:"ltc", name:"Litecoin",     sym:"LTC", cls:"ltc", interval:840000,  blockSec:150, baseReward:50, lastDate:"2023-08-02"},
+  {id:"bch", name:"Bitcoin Cash", sym:"BCH", cls:"bch", interval:210000,  blockSec:600, baseReward:50, lastDate:"2024-04-03",
+   note:"2027-05 升级后减半高度再定，现按旧规则估算"},
+  {id:"zec", name:"Zcash",        sym:"ZEC", cls:"zec", effectiveStart:1092390, next:6132390, blockSec:25,
+   reward:"0.5208 → 0.2604 ZEC", lastDate:"2024-11-23", note:"NU7 后 25 秒出块"},
+];
+/* v4 阵容（2026-12-22 收敛，锚在网算力边际成本梯队；季度审查）：
+   8 台计权 + S23 XP Hyd 观察席（8.9 J/TH 刚发货、无规模化在网证据，不进信号） */
+const MINERS = [
+  {name:"神马 M60",             hash:172, watts:3423, tag:"第一支撑", color:"#d29922"},
+  {name:"Antminer S21",         hash:200, watts:3500, tag:"第一支撑", color:"#d29922"},
+  {name:"海豹 A2（标准）",       hash:226, watts:3729, tag:"第一支撑", color:"#d29922"},
+  {name:"Antminer S21 Pro",     hash:234, watts:3510, tag:"黄金坑",   color:"#e6edf3"},
+  {name:"Antminer S21 XP",      hash:270, watts:3645, tag:"黄金坑",   color:"#e6edf3"},
+  {name:"海豹 A3 Pro（水冷）",   hash:660, watts:8250, tag:"黄金坑",   color:"#e6edf3"},
+  {name:"Antminer S23",         hash:305, watts:3355, tag:"钻石坑",   color:"#3fb950"},
+  {name:"Antminer S23 Hyd.",    hash:580, watts:5510, tag:"钻石坑",   color:"#3fb950"},
+  {name:"Antminer S23 XP Hyd.", hash:600, watts:5340, tag:"观察席",   color:"#484f58", watch:true},
+];
+const TIERS = ["第一支撑","黄金坑","钻石坑"];
+let currentPrice = 0, currentDiff = 0, elecCost = 0.05, lastPriceOk = 0;
+let priceStale = false, priceTs = 0, priceExpiryTimer = null, btcSubsidy = 3.125, diffScenario = 1;
+
+/* ============ 工具 ============ */
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+function positiveNumber(v){
+  if(typeof v !== "number" && typeof v !== "string") return null;
+  if(typeof v === "string" && v.trim() === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+function validHeight(v){
+  const n = (typeof v === "string" && /^\d+$/.test(v.trim())) ? Number(v) : v;
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+async function fetchJSON(url, ms=4500){
+  const c = new AbortController(); const t = setTimeout(()=>c.abort(), ms);
+  try{ const r = await fetch(url,{signal:c.signal,cache:"no-store"}); if(!r.ok) throw new Error(r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+async function fetchText(url, ms=4500){
+  const c = new AbortController(); const t = setTimeout(()=>c.abort(), ms);
+  try{ const r = await fetch(url,{signal:c.signal,cache:"no-store"}); if(!r.ok) throw new Error(r.status); return (await r.text()).trim(); }
+  finally{ clearTimeout(t); }
+}
+function showErr(id,msg){ const e=$(id); if(e){ e.textContent=msg; e.classList.add("show"); } }
+function hideErr(id){ const e=$(id); if(e) e.classList.remove("show"); }
+function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+function gapInfo(price, shut){
+  const g = (price-shut)/price*100;
+  if(Math.abs(g) <= 0.05) return {g, cls:"y", col:"#d29922", text:"与关机价持平"};
+  if(g < 0) return {g, cls:"r", col:"#ff7b72", text:"🔴 涨 "+Math.abs(g).toFixed(1)+"% 才够付电费"};
+  if(g <= 15) return {g, cls:"y", col:"#d29922", text:"再跌 "+g.toFixed(1)+"% 开始亏"};
+  return {g, cls:"g", col:"#3fb950", text:"再跌 "+g.toFixed(1)+"% 开始亏"};
+}
+
+function renderStalePrice(){
+  if(!(currentPrice>0)) return;
+  $("miner-live-price").textContent = "$"+fmt(currentPrice)+"（旧价）";
+  $("hero-price").textContent = "$"+fmt(currentPrice)+"（旧价）";
+  $("hero-price").style.opacity = ".45";
+  $("hero-chg").style.display = "none";
+  $("hero-range").textContent = "";
+  $("last-update-time").textContent = (window.innerWidth<=360?"报价 ":"报价时间 ") + new Date(priceTs).toTimeString().slice(0, window.innerWidth<=360?5:8);
+}
+function expirePrice(){
+  if(currentPrice>0 && Date.now()-priceTs > 600000 && !priceStale){
+    priceStale = true;
+    renderStalePrice();
+  }
+  return (currentPrice>0 && !priceStale) ? currentPrice : 0;
+}
+
+/* ============ 周期位置 ============ */
+function renderCycle(){
+  const up = expirePrice();
+  const now = new Date(); now.setHours(0,0,0,0);
+  const peak = new Date(PEAK_DATE+"T00:00:00"), bear = new Date(BEAR_DATE+"T00:00:00");
+  const sincePeak = daysBetween(peak, now), toBear = daysBetween(now, bear);
+  $("peak-days").textContent = Math.abs(sincePeak) + " 天";
+  $("peak-days-label").textContent = sincePeak >= 0 ? "距牛顶已过" : "距牛顶还有";
+  const histMax = Math.max(...HISTORY.map(h=>h.days)), histMin = Math.min(...HISTORY.map(h=>h.days));
+  $("bear-compare").textContent = (up>0 && up>PEAK_PRICE) ? "价格已超过上次牛顶"
+    : sincePeak < 0 ? "距牛顶还有 " + Math.abs(sincePeak) + " 天"
+    : "熊市已持续 " + sincePeak + " 天" + (sincePeak < histMin
+      ? "，比前三轮最短还少 " + (histMin-sincePeak) + " 天"
+      : sincePeak <= histMax ? "，已在历史熊市时长范围内"
+      : "，比前三轮最长还多 " + (sincePeak-histMax) + " 天");
+  const end = Math.max(bear.getTime(), now.getTime(), peak.getTime()+histMax*86400000);
+  const total = Math.max(1, daysBetween(peak, new Date(end)));
+  const posOf = d => Math.min(100, Math.max(0, daysBetween(peak,d)/total*100));
+  const pToday = posOf(now), pBear = posOf(bear);
+  // 历史熊市时长区间带 + 短标签防碰撞（v2 叠字 bug：预测/今天标签重叠）
+  const collide = Math.abs(pToday-pBear) < 22 || pToday < 14;   // 与预测/牛顶标签碰撞则错层
+  const lb = (p, text, align, up) => '<div class="tl-lb'+(up?" up":"")+'" style="left:'+p+'%;'+
+    (align==="l"?"transform:translateX(0)":align==="r"?"transform:translateX(-100%)":"")+'">'+text+'</div>';
+  $("cycle-timeline").innerHTML =
+    '<div class="tl-line"></div>'+
+    '<div class="tl-done" style="width:'+pToday+'%"></div>'+
+    '<div class="tl-pt" style="left:0%;background:#3fb950"></div>'+
+    '<div class="tl-pt" style="left:'+pBear+'%;background:#d29922"></div>'+
+    '<div class="tl-pt" style="left:'+pToday+'%;background:#fff"></div>'+
+    lb(0,"牛顶","l",false) +
+    lb(pBear,"预测", collide?"r":"", false) +
+    lb(pToday,"今天", pToday>85?"r":"", collide);
+  if(up>0){
+    const change = (up/PEAK_PRICE-1)*100;
+    $("drop-pct").textContent = Math.abs(change)<0.05 ? "0.0%" :
+      (change<0 ? "-"+Math.abs(change).toFixed(1)+"%" : "+"+change.toFixed(1)+"%");
+    $("drop-label").textContent = change>0 ? "比牛顶高" : change<0 ? "比牛顶低" : "与牛顶持平";
+    const gap = Math.round(up) - BEAR_PRICE;
+    const gapPct = gap/up*100;
+    $("bear-label").textContent = toBear>=0 ? "🐻 预测熊底" : "🐻 预测熊底";
+    $("gap-label").textContent = toBear>=0 ? "距预测价" : "与预测价相比";
+    $("price-gap").textContent = gap===0 ? "与预测价一样" :
+      toBear>=0 ? (gap>0 ? "还需再跌 "+(gapPct<0.05?"<0.1":gapPct.toFixed(1))+"%（差 "+fmt(gap)+"U）"
+                         : "已低于预测价 "+fmt(-gap)+"U")
+                : (gap>0 ? "现在高出 "+fmt(gap)+"U" : "现在低了 "+fmt(-gap)+"U");
+  } else {
+    $("drop-pct").textContent = priceStale ? "已过期" : "--";
+    $("drop-label").textContent = priceStale ? "先不判断" : "比牛顶低";
+    $("bear-label").textContent = toBear>=0 ? "🐻 预测熊底" : "🐻 预测熊底";
+    $("gap-label").textContent = toBear>=0 ? "距预测价" : "与预测价相比";
+    $("price-gap").textContent = priceStale ? "价格太旧，暂停判断" : "没拿到现价";
+  }
+  renderHistory();
+}
+
+/* ============ 历史图表 ============ */
+function barRow(label, pctOfMax, valueText, cls){
+  const w = Number.isFinite(pctOfMax) ? Math.min(100, Math.max(0, pctOfMax)) : 0;
+  return '<div class="bar-row"><span class="bl">'+label+'</span>'+
+    '<div class="bar-track"><div class="bar-fill '+cls+'" style="width:'+w+'%"></div></div>'+
+    '<span class="bv">'+valueText+'</span></div>';
+}
+
+/* 本轮熊底快照：牛顶以来最低价（日线最低）+ 出现日期，动态更新（Su 2026-12-23 定版） */
+let cycleLow = null, cycleLowTask = null;
+function fetchCycleLow(){
+  if(cycleLowTask) return cycleLowTask;
+  cycleLowTask = (async ()=>{
+    try{
+      const start = Date.parse(PEAK_DATE+"T00:00:00Z");
+      let url = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime="+start;
+      let best = null, expectTs = start;
+      for(let page=0; page<5; page++){
+        const rows = await fetchJSON(url);
+        if(!Array.isArray(rows) || !rows.length) break;
+        for(const k of rows){
+          const lo = positiveNumber(k[3]), ts = +k[0];
+          if(!lo || ts !== expectTs || ts > Date.now()+86400000) throw new Error("kline gap");
+          expectTs = ts + 86400000;
+          if(!best || lo < best.price) best = {price:lo, ts};
         }
+        if(rows.length < 1000) break;
+        url = "https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=1000&startTime="+expectTs;
+      }
+      if(best && expectTs === Math.floor(Date.now()/86400000)*86400000 + 86400000){
+        const d = new Date(best.ts);
+        const date = d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
+        cycleLow = {price:best.price, date,
+          days:daysBetween(new Date(PEAK_DATE+"T00:00:00"), new Date(date+"T00:00:00")),
+          drop:(PEAK_PRICE-best.price)/PEAK_PRICE*100};
+        renderHistory();
+        return true;
+      }
+    }catch(e){}
+    if(cycleLow){ cycleLow = null; renderHistory(); }
+    return false;
+  })().finally(()=>{ cycleLowTask = null; });
+  return cycleLowTask;
+}
+function renderHistory(){
+  const lg = $("legend-cur"); if(lg) lg.textContent = cycleLow ? "本轮最低" : "本轮至今";
+  const up = expirePrice();
+  const curDrop = up>0 ? Math.max(0,(PEAK_PRICE-up)/PEAK_PRICE*100) : 0;
+  const sincePeak = daysBetween(new Date(PEAK_DATE+"T00:00:00"), new Date().setHours(0,0,0,0));
+  let dd = HISTORY.map(h=>barRow(h.cycle+" "+h.top.slice(0,4), Math.abs(h.drawdown), h.drawdown.toFixed(1)+"%", "hist")).join("");
+  dd += cycleLow ? barRow("本轮最低", cycleLow.drop, "-"+cycleLow.drop.toFixed(1)+"%", "cur")
+    : barRow("本轮当前", curDrop, up>0 ? (up>PEAK_PRICE ? "已超过牛顶" : curDrop<0.05 ? "0.0%" : "-"+curDrop.toFixed(1)+"%") : (priceStale?"价格太旧":"无价格"), "cur");
+  dd += barRow("本轮预测", 69.9, "-69.9%", "pred");
+  $("drawdown-chart").innerHTML = dd;
+  const predDays = daysBetween(new Date(PEAK_DATE), new Date(BEAR_DATE));
+  const maxD = Math.ceil(Math.max(450, sincePeak, predDays, ...HISTORY.map(h=>h.days))/50)*50;
+  let du = HISTORY.map(h=>barRow(h.cycle+" "+h.top.slice(0,4), h.days/maxD*100, h.days+" 天", "hist")).join("");
+  du += cycleLow ? barRow("本轮最低", cycleLow.days/maxD*100, cycleLow.days+" 天", "cur")
+    : barRow("本轮至今", sincePeak/maxD*100, sincePeak+" 天", "cur");
+  $("duration-chart").innerHTML = du;
+  const money = v => "$" + (v<1000 ? v.toLocaleString("en-US",{maximumFractionDigits:1}) : fmt(v));
+  const sd = d => d.slice(2);
+  let rows = HISTORY.map(h=>"<tr><td>"+h.cycle+"</td><td>"+sd(h.halving)+"</td><td>"+sd(h.top)+"<br>"+money(h.topPrice)+"</td><td>"+
+    sd(h.low)+"<br>"+money(h.lowPrice)+"</td><td class='red'>"+h.drawdown.toFixed(1)+"%</td><td>"+h.days+"天</td></tr>").join("");
+  rows += cycleLow
+    ? "<tr><td>本轮</td><td>24-04-20</td><td>"+sd(PEAK_DATE)+"<br>"+money(PEAK_PRICE)+"</td><td>"+
+      sd(cycleLow.date)+"<br>"+money(cycleLow.price)+"</td><td class='red'>-"+cycleLow.drop.toFixed(1)+"%</td><td>"+cycleLow.days+"天</td></tr>"
+    : "<tr><td>本轮</td><td>24-04-20</td><td>"+sd(PEAK_DATE)+"<br>"+money(PEAK_PRICE)+"</td><td>进行中<br>"+
+      (up>0?money(up):(priceStale?"价格太旧":"--"))+"</td><td class='red'>"+(up>0?(up>PEAK_PRICE?"已超过牛顶":curDrop<0.05?"0.0%":"-"+curDrop.toFixed(1)+"%"):"--")+
+      "</td><td>"+sincePeak+"天</td></tr>";
+  document.querySelector("#history-table tbody").innerHTML = rows;
+}
 
-        function showHome() {
-            document.getElementById('miner-container').classList.add('hidden');
-            document.getElementById('home-container').classList.remove('hidden');
-            document.getElementById('back-btn').classList.add('hidden');
-            document.getElementById('main-title').querySelector('span').innerText = "📊 市场周期监控";
-        }
+/* ============ 价格（多源容错 + 防竞态） ============ */
+const PRICE_SOURCES = [
+  {name:"Binance (USDT)", url:"https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT",
+   parse:d=>({price:positiveNumber(d.lastPrice),
+              chg:(d.priceChangePercent!==null&&d.priceChangePercent!==undefined&&Number.isFinite(+d.priceChangePercent))?+d.priceChangePercent:null,
+              hi:positiveNumber(d.highPrice), lo:positiveNumber(d.lowPrice), ts:+d.closeTime||0})},
+  {name:"CoinGecko", url:"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_24hr_change=true&include_last_updated_at=true",
+   parse:d=>({price:positiveNumber(d.bitcoin&&d.bitcoin.usd),
+              chg:(d.bitcoin&&Number.isFinite(d.bitcoin.usd_24h_change))?d.bitcoin.usd_24h_change:null, ts:(d.bitcoin&&d.bitcoin.last_updated_at)?d.bitcoin.last_updated_at*1000:0})},
+  {name:"mempool.space", url:"https://mempool.space/api/v1/prices", parse:d=>({price:positiveNumber(d.USD), ts:d.time?d.time*1000:0})},
+  {name:"Coinbase", url:"https://api.exchange.coinbase.com/products/BTC-USD/ticker",
+   parse:d=>({price:positiveNumber(d.price), ts:d.time?Date.parse(d.time):0})},
+];
+let priceTask = null;
+function updatePrice(){
+  expirePrice(); renderCycle(); renderMiners();
+  if(priceTask) return priceTask;
+  priceTask = (async ()=>{
+    for(const s of PRICE_SOURCES){
+      try{
+        const r = s.parse(await fetchJSON(s.url));
+        if(!r.price) continue;
+        if(!r.ts || Date.now()-r.ts > 600000 || r.ts-Date.now() > 30000) continue; // 无时间戳/过期/未来时间一律不用
+        currentPrice = r.price; priceTs = r.ts; lastPriceOk = Date.now(); priceStale = false; hideErr("price-err");
+        clearTimeout(priceExpiryTimer);
+        priceExpiryTimer = setTimeout(()=>{ expirePrice(); renderCycle(); renderMiners(); },
+          Math.max(0, priceTs + 600000 - Date.now() + 50));
+        $("hero-price").textContent = "$" + fmt(r.price); $("hero-price").style.opacity = ""; $("hero-chg").style.display = "";
+        const e = $("hero-chg");
+        if(typeof r.chg === "number" && Number.isFinite(r.chg)){
+          e.textContent = "24h " + (r.chg>=0?"▲ +":"▼ ") + r.chg.toFixed(2) + "%";
+          e.className = "chg " + (r.chg>=0?"green":"red");
+        } else { e.textContent = "24h --"; e.className = "chg"; }
+        $("hero-range").textContent = (r.hi&&r.lo&&r.hi>=r.lo) ? "24h最高 $"+fmt(r.hi)+" · 最低 $"+fmt(r.lo) : "";
+        $("last-update-time").textContent = (window.innerWidth<=360?"":"更新于 ") + new Date(r.ts).toTimeString().slice(0, window.innerWidth<=360?5:8);        $("miner-live-price").textContent = "$" + fmt(r.price);
+        renderCycle(); renderMiners();
+        return true;
+      }catch(err){}
+    }
+    priceStale = currentPrice > 0 && Date.now()-priceTs > 600000;
+    if(priceStale) renderStalePrice();
+    const stale = priceStale ? "（显示的是 "+new Date(priceTs).toTimeString().slice(0,8)+" 的旧价，已标注）" : "";
+    showErr("price-err", "⚠️ 价格接口全部连接失败，请检查网络后点右上角刷新。"+stale);
+    if(!(currentPrice>0)) $("last-update-time").textContent = "没拿到价格";
+    if(!(currentPrice>0)) $("miner-live-price").textContent = "价格获取失败";
+    renderCycle(); renderMiners();
+    return false;
+  })().finally(()=>{ priceTask = null; });
+  return priceTask;
+}
 
-        // === 日期逻辑 ===
-        function updateDate() {  
-            var now = new Date();  
-            document.getElementById('today-date').innerText = now.toLocaleDateString('zh-CN');  
-            var bullDate = new Date("2025-10-06").getTime();  
-            var bearDate = new Date("2026-10-05").getTime();  
-            var today = now.getTime();  
-            var diffBull = Math.floor((bullDate - today) / 86400000);  
-            var peakEl = document.getElementById('peak-days');  
-            if (diffBull > 0) {  
-                peakEl.innerHTML = diffBull + " 天";  
-                peakEl.className = "val green";  
-                peakEl.previousElementSibling.innerText = "距离牛市顶点还有";  
-            } else {  
-                peakEl.innerHTML = Math.abs(diffBull) + " 天";  
-                peakEl.className = "val";  
-                peakEl.previousElementSibling.innerText = "距离牛市顶点已过";  
-            }  
-            var diffBear = Math.ceil((bearDate - today) / 86400000);  
-            document.getElementById('bear-days').innerText = diffBear + " 天";  
-        }  
-  
-        // === 价格获取 ===
-        async function updatePrice() {  
-            var gapEl = document.getElementById('price-gap');  
-            var timeEl = document.getElementById('last-update-time');  
-            var dotEl = document.getElementById('status-dot');  
-            var price = 0;  
-            var timestamp = new Date().getTime();  
-  
-            var apis = [  
-                { url: 'https://api.coincap.io/v2/assets/bitcoin?t=' + timestamp, type: 'coincap' },
-                { url: 'https://mempool.space/api/v1/prices?t=' + timestamp, type: 'mempool' }
-            ];  
-  
-            for (var i = 0; i < apis.length; i++) {  
-                try {  
-                    var controller = new AbortController();  
-                    var id = setTimeout(function() { controller.abort(); }, 3000);  
-                    var res = await fetch(apis[i].url, { signal: controller.signal });  
-                    clearTimeout(id);  
-  
-                    if (res.ok) {  
-                        var data = await res.json();  
-                        if (apis[i].type === 'coincap') price = parseFloat(data.data.priceUsd);  
-                        else if (apis[i].type === 'mempool') price = parseFloat(data.USD);  
-                        if (price > 0) break; 
-                    }  
-                } catch (e) {}  
-            }  
-  
-            if (price > 0) {  
-                currentPrice = price;
-                
-                var diff = Math.floor(price - BEAR_LOW);  
-                var drop = ((BULL_PEAK - price) / BULL_PEAK * 100).toFixed(2);  
-                gapEl.className = "val bright-red";   
-                if (diff > 0) gapEl.innerText = diff.toLocaleString() + " U (已跌" + drop + "%)";  
-                else gapEl.innerText = "已跌破底价!";  
-  
-                var now = new Date();  
-                timeEl.innerText = "更新于 " + now.getHours().toString().padStart(2,'0') + ":" + now.getMinutes().toString().padStart(2,'0') + ":" + now.getSeconds().toString().padStart(2,'0');  
-                dotEl.classList.add('pulse-active');  
-                setTimeout(function() { dotEl.classList.remove('pulse-active'); }, 500);
+/* ============ 减半卡片（纪元自动滚动） ============ */
+function buildHalvingCards(){
+  $("halving-cards").innerHTML = COINS.map(c=>
+    '<div class="card '+c.cls+'">'+
+      '<div class="coin-head"><span class="coin-name">'+c.name+'</span><span class="coin-sym">'+c.sym+'</span></div>'+
+      '<div class="coin-timer"><span class="big-time" id="'+c.id+'-timer">--天 --时</span>'+
+      '<span class="muted" id="'+c.id+'-date">预计 --</span></div>'+
+      '<div class="progress-box"><div id="'+c.id+'-bar" class="progress-fill bg-'+c.id+'"></div></div>'+
+      '<div class="prog-meta"><span id="'+c.id+'-left">--</span><span id="'+c.id+'-pct">--</span></div>'+
+      '<div class="row"><span class="label">当前高度</span><span class="val" id="'+c.id+'-height">加载中…</span></div>'+
+      '<div class="row"><span class="label">减半高度</span><span class="val" id="'+c.id+'-next">--</span></div>'+
+      '<div class="row"><span class="label">奖励</span><span class="val" id="'+c.id+'-reward">--</span></div>'+
+      '<div class="row"><span class="label">上次减半</span><span class="val">'+c.lastDate+'</span></div>'+
+      '<div class="err" id="'+c.id+'-err"></div>'+
+    '</div>').join("");
+}
+function coinEpoch(c, height){
+  if(c.interval){
+    const epoch = Math.floor(height / c.interval);
+    const reward = c.baseReward / Math.pow(2, epoch);
+    return {start:epoch*c.interval, next:(epoch+1)*c.interval, reward,
+            rewardText:reward+" → "+(reward/2)+" "+c.sym};
+  }
+  return {start:c.effectiveStart, next:c.next, rewardText:c.reward};
+}
+function renderCoin(c, height){
+  hideErr(c.id+"-err");
+  const ep = coinEpoch(c, height);
+  $(c.id+"-height").textContent = "#" + height.toLocaleString();
+  $(c.id+"-next").textContent = "#" + ep.next.toLocaleString();
+  $(c.id+"-reward").textContent = ep.rewardText;
+  const left = Math.max(0, ep.next-height), totalSec = left*c.blockSec;
+  const pct = Math.min(99.99, Math.max(0,(height-ep.start)/(ep.next-ep.start)*100));
+  $(c.id+"-bar").style.width = pct+"%";
+  $(c.id+"-pct").textContent = "本轮已过 " + pct.toFixed(2) + "%";
+  $(c.id+"-left").textContent = "还剩 " + left.toLocaleString() + " 块";
+  $(c.id+"-timer").textContent = left===0 ? "已到达减半高度" : totalSec>=86400 ? Math.floor(totalSec/86400)+"天 "+Math.floor(totalSec%86400/3600)+"时"
+    : totalSec>=3600 ? Math.floor(totalSec/3600)+"时 "+Math.floor(totalSec%3600/60)+"分"
+    : Math.max(1,Math.round(totalSec/60))+" 分钟";
+  const d = new Date(Date.now()+totalSec*1000);
+  $(c.id+"-date").textContent = left===0 ? "" : "预计 " + d.getFullYear()+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0");
+}
+const HEIGHT_SOURCES = {
+  btc:[async()=>validHeight(await fetchText("https://mempool.space/api/blocks/tip/height")),
+       async()=>validHeight(await fetchText("https://blockstream.info/api/blocks/tip/height"))],
+  ltc:[async()=>validHeight(await fetchText("https://litecoinspace.org/api/blocks/tip/height")),
+       async()=>validHeight((await fetchJSON("https://api.blockchair.com/litecoin/stats")).data.best_block_height),
+       async()=>validHeight((await fetchJSON("https://api.blockcypher.com/v1/ltc/main")).height)],
+  bch:[async()=>validHeight((await fetchJSON("https://api.blockchair.com/bitcoin-cash/stats")).data.best_block_height)],
+  zec:[async()=>validHeight((await fetchJSON("https://api.blockchair.com/zcash/stats")).data.best_block_height)],
+};
+let blocksTask = null;
+function updateBlocks(){
+  if(blocksTask) return blocksTask;
+  blocksTask = (async ()=>{
+    const results = await Promise.all(COINS.map(async c=>{
+      for(const src of HEIGHT_SOURCES[c.id]){
+        try{ const h = await src(); if(h){ renderCoin(c,h); return true; } }catch(e){}
+      }
+      showErr(c.id+"-err", "⚠️ "+c.sym+" 高度获取失败，倒计时已暂停（不显示旧值），稍后自动重试。");
+      $(c.id+"-height").textContent = "获取失败";
+      $(c.id+"-timer").textContent = "--"; $(c.id+"-date").textContent = "";
+      $(c.id+"-bar").style.width = "0%"; $(c.id+"-pct").textContent = "--"; $(c.id+"-left").textContent = "--";
+      $(c.id+"-next").textContent = "--"; $(c.id+"-reward").textContent = "--";
+      return false;
+    }));
+    return results.every(Boolean);
+  })().finally(()=>{ blocksTask = null; });
+  return blocksTask;
+}
 
-                document.getElementById('miner-live-price').innerText = "$" + Math.floor(price).toLocaleString();
-                renderMiners();
-            } 
-        }  
+/* ============ 难度与矿机 ============ */
+let diffTask = null;
+function fetchDifficulty(){
+  if(diffTask) return diffTask;
+  diffTask = (async ()=>{
+    const sources = ["https://mempool.space/api", "https://blockstream.info/api"];
+    for(const base of sources){
+      try{
+        const hash = await fetchText(base+"/blocks/tip/hash");
+        if(!/^[0-9a-f]{64}$/i.test(hash)) continue;
+        const d = await fetchJSON(base+"/block/"+hash);
+        const diff = positiveNumber(d.difficulty);
+        const bh = validHeight(d.height);
+        if(!diff || !bh) continue;   // 难度与高度必须同源同块，缺一换备源
+        currentDiff = diff;
+        btcSubsidy = 50/Math.pow(2, Math.floor(bh/210000));
+        $("btc-subsidy").textContent = btcSubsidy+" BTC";
+        $("network-diff").textContent = (currentDiff/1e12).toFixed(2) + " T";
+        hideErr("miner-err"); hideErr("miner-err2"); renderCycle(); renderMiners();
+        return true;
+      }catch(e){}
+    }
+    currentDiff = 0;
+    const m = "⚠️ 全网难度没拿到，关机价先不算，稍后自动重试。";
+    showErr("miner-err", m); showErr("miner-err2", m);
+    $("network-diff").textContent = "获取失败";
+    $("btc-subsidy").textContent = "没拿到";
+    renderCycle(); renderMiners();
+    return false;
+  })().finally(()=>{ diffTask = null; });
+  return diffTask;
+}
+function minerData(){
+  if(!(currentDiff>0) || !(btcSubsidy>0) || !Number.isFinite(btcSubsidy)) return null;
+  const btcPerTH = btcSubsidy*86400*1e12/(currentDiff*diffScenario*4294967296);
+  return MINERS.map(m=>{
+    const shut = (m.watts/1000*24*elecCost)/(m.hash*btcPerTH);
+    return {...m, shut, eff:m.watts/m.hash};
+  }).filter(m=>Number.isFinite(m.shut)).sort((a,b)=>b.shut-a.shut);
+}
+/* 区间三段：触及=档内最高关机价，深入=中值（2 台取中点），贯穿=最低关机价 */
+function tierStage(price, t){
+  if(!(price>0)) return null;
+  const pct = v => v<0.05 ? "<0.1%" : v.toFixed(1)+"%";
+  if(price > t.touch) return {key:"none", text:"还没跌到", cls:"g", target:t.touch, targetLabel:"最高",
+                              next:"再跌 "+pct((price-t.touch)/price*100)+" 碰到"};
+  if(price > t.deep)  return {key:"touch", text:"刚跌进", cls:"y", target:t.deep, targetLabel:"中间",
+                              next:"再跌 "+pct((price-t.deep)/price*100)+" 到中间"};
+  if(price > t.through) return {key:"deep", text:"跌到中间", cls:"r", target:t.through, targetLabel:"最低",
+                              next:"再跌 "+pct((price-t.through)/price*100)+" 跌穿"};
+  const under = (t.through-price)/t.through*100;
+  return {key:"through", text:"已跌穿", cls:"r", target:t.through, targetLabel:"最低",
+          next: under<0.05 ? "刚跌穿" : "跌穿了 "+under.toFixed(1)+"%"};
+}
+function renderMiners(){
+  const usablePrice = expirePrice();
+  $("signal-elec").textContent = "电费 $"+elecCost.toFixed(3).replace(/0$/,"")+"/kWh";
+  const data = minerData();
+  if(!data || !data.length){
+    $("signal-grid").innerHTML = TIERS.map(t=>
+      '<div class="signal"><div class="sn">'+t+'</div><div class="sp">--</div><div class="sg">难度没拿到</div></div>').join("");
+    $("price-scale").innerHTML = '<div class="muted">难度没拿到，先不算。</div>';
+    $("miner-list").innerHTML = '<div class="card muted" style="text-align:center">难度没拿到，关机价先不算。</div>';
+    return;
+  }
+  const tiers = TIERS.map(tag=>{
+    const g = data.filter(m=>m.tag===tag);
+    const vals = g.map(m=>m.shut).sort((a,b)=>b-a);
+    const lo = vals[vals.length-1], hi = vals[0];
+    const deep = vals.length%2 ? vals[(vals.length-1)/2]
+                                : (vals[vals.length/2-1]+vals[vals.length/2])/2;
+    return {tag, g, lo, hi, touch:hi, deep, through:lo,
+            avg:vals.reduce((a,b)=>a+b,0)/vals.length};
+  });
+  $("signal-grid").innerHTML = tiers.map(t=>{
+    const st = tierStage(usablePrice, t);
+    const stageTxt = st ? st.text : (priceStale?"价格太旧":"没拿到现价");
+    const stageCol = st ? (st.cls==="g"?"#3fb950":st.cls==="y"?"#d29922":"#ff7b72") : "#8b949e";
+    return '<div class="signal '+(st?"sig-"+st.cls:"")+'"><div class="sn">'+t.tag+'</div>'+
+      '<div class="sp" style="color:'+stageCol+'">'+stageTxt+'</div>'+
+      (st ? '<div class="sg">'+st.targetLabel+' $'+fmt(st.target)+'<br>'+st.next+'</div>' : '<div class="sg">--</div>')+'</div>';
+  }).join("");
+  const allV = tiers.flatMap(t=>[t.lo,t.hi]).concat(usablePrice>0?[usablePrice]:[]);
+  const lo = Math.min(...allV)*0.85, hi = Math.max(...allV)*1.1;
+  const pos = v => Math.min(99,Math.max(1,(v-lo)/(hi-lo)*100));
+  $("price-scale").innerHTML = tiers.map(t=>{
+    const st = tierStage(usablePrice, t);
+    return '<div class="range-row"><span style="color:#8b949e">'+t.tag+(st?'<br><span style="font-size:11px;color:'+(st.cls==="g"?"#3fb950":st.cls==="y"?"#d29922":"#ff7b72")+'">'+st.text+'</span>':'')+'</span><div class="range-track">'+
+    '<div class="range-fill" style="left:'+pos(t.lo)+'%;width:'+Math.max(0.3,pos(t.hi)-pos(t.lo))+'%;background:'+t.g[0].color+'"></div>'+    (usablePrice>0 ? '<div class="range-price" style="left:'+pos(usablePrice)+'%"></div>' : '')+
+    '</div></div>'+
+    '<div class="range-meta">最低 $'+fmt(t.through)+' · 中间 $'+fmt(t.deep)+' · 最高 $'+fmt(t.touch)+'</div>';
+  }).join("") + (usablePrice>0 ? '<div class="muted">蓝线 = 现在的价格 $'+fmt(usablePrice)+'</div>' : '<div class="muted">'+(priceStale?"价格太旧，先不判断，只显示关机价区间。":"没拿到现价，只显示关机价区间。")+'</div>');
+  $("miner-list").innerHTML = data.map(m=>{
+    const info = usablePrice>0 ? gapInfo(usablePrice,m.shut) : null;
+    const status = m.watch ? '<span class="miner-status" style="color:#8b949e">只观察，不进信号</span>'
+      : '<span class="miner-status" style="color:'+(info?info.col:"#8b949e")+'">'+(info?info.text:(priceStale?"价格太旧":"没拿到现价"))+'</span>';
+    return '<div class="miner-item" style="border-left:3px solid '+m.color+'">'+
+      '<div class="miner-top"><div><span class="miner-name">'+m.name+'</span> '+
+      '</div>'+status+'</div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:flex-end">'+
+      '<div><span style="font-size:11px;color:#8b949e;display:block">关机价</span>'+
+      '<span class="shutdown-price" style="color:'+(info&&info.g<-0.05&&!m.watch?"#ff7b72":"#e6edf3")+'">$'+fmt(m.shut)+'</span>'+
+      '</div>'+
+      '<div style="font-size:12px;color:#8b949e;text-align:right;white-space:nowrap">'+m.hash+'T / '+m.watts.toLocaleString()+'W<br>'+m.eff.toFixed(1)+' J/TH</div>'+
+      '</div></div>';
+  }).join("");
+}
 
-        // === 难度获取 ===
-        async function fetchDifficulty() {
-            try {
-                let r1 = await fetch('https://mempool.space/api/blocks/tip/hash');
-                let hash = await r1.text();
-                let r2 = await fetch('https://mempool.space/api/block/' + hash);
-                let d = await r2.json();
-                currentDiff = d.difficulty; 
-                document.getElementById('network-diff').innerText = (currentDiff/1e12).toFixed(2) + " T";
-                renderMiners();
-            } catch(e){
-                console.log("难度获取中...");
-            }
-        }
+/* ============ 视图、电费、情景 ============ */
+function showTab(name){
+  ["overview","history","halving","miner"].forEach(t=>{
+    $("tab-"+t).classList.toggle("hidden", t!==name);
+    $("nav-"+t).classList.toggle("on", t===name);
+  });
+  window.scrollTo(0,0); expirePrice(); renderCycle(); renderMiners();
+  try{ history.replaceState(null,"","#"+name); }catch(e){}
+  if(name==="miner" && !(currentDiff>0)) fetchDifficulty();
+}
+function setElec(v){
+  const raw = parseFloat(v);
+  v = Math.round((Math.min(0.30, Math.max(0.02, Number.isFinite(raw)?raw:0.05))+1e-9)/0.005)*0.005;
+  v = Math.round(v*1000)/1000;
+  elecCost = v; $("elec-input").value = v.toFixed(3).replace(/0$/,"");
+  $("elec-range").value = Math.min(0.30, Math.max(0.02, v));
+  renderMiners();
+}
+$("elec-range").addEventListener("input", e=>setElec(e.target.value));
+$("elec-input").addEventListener("change", e=>setElec(e.target.value));
 
-        // === 矿机计算 ===
-        function renderMiners() {
-            if(currentPrice === 0 || currentDiff === 0) return;
-            
-            const list = document.getElementById('miner-list');
-            list.innerHTML = "";
-            
-            const btcPerTH = (3.125 * 86400 * 1000000000000) / (currentDiff * 4294967296);
+async function manualRefresh(){
+  const btn = $("refresh-btn"); btn.textContent = "⏳"; btn.disabled = true;
+  try{
+    renderCycle(); renderMiners();
+    const r = await Promise.all([updatePrice(), updateBlocks(), fetchDifficulty(), fetchCycleLow()]);
+    btn.textContent = r.every(Boolean) ? "✅" : (r.some(Boolean) ? "⚠️" : "❌");
+  } finally {
+    setTimeout(()=>{ btn.textContent = "↻"; btn.disabled = false; }, 1100);
+  }
+}
+buildHalvingCards(); renderCycle(); manualRefresh();
+if(["history","halving","miner"].includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+window.addEventListener("hashchange", ()=>{
+  const t = location.hash.slice(1) || "overview";
+  if(["overview","history","halving","miner"].includes(t)) showTab(t);
+});
+setInterval(()=>{ if(!document.hidden) updatePrice(); }, 15000);
+setInterval(()=>{ if(!document.hidden){ renderCycle(); renderMiners(); } }, 30000);
+setInterval(()=>{ if(!document.hidden){ updateBlocks(); fetchDifficulty(); fetchCycleLow(); renderCycle(); renderMiners(); } }, 300000);
+document.addEventListener("visibilitychange", ()=>{
+  if(!document.hidden){ renderCycle(); renderMiners(); if(Date.now()-lastPriceOk > 20000){ updatePrice(); updateBlocks(); fetchDifficulty(); fetchCycleLow(); } }
+});
 
-            let data = MINERS.map(m => {
-                let rev = m.hash * btcPerTH;
-                let cost = (m.watts/1000) * 24 * ELEC_COST;
-                let shut = cost / rev;
-                return {...m, shut};
-            });
-            
-            data.sort((a,b) => b.shut - a.shut);
-
-            data.forEach(m => {
-                let gap = currentPrice - m.shut;
-                let isBroken = gap <= 0;
-                let barColor = isBroken ? "#ff7b72" : (gap/currentPrice < 0.15 ? "#d29922" : "#3fb950");
-                let statusText = isBroken ? "已跌破" : `安全垫 ${((gap/currentPrice)*100).toFixed(1)}%`;
-
-                let html = `
-                <div class="miner-item" style="border-left: 3px solid ${m.color}">
-                    <div class="miner-top">
-                        <div>
-                            <span class="miner-name">${m.name}</span>
-                            <span class="miner-spec">${m.tag}</span>
-                        </div>
-                        <span style="font-size:0.8rem; color:${barColor}; font-weight:bold">${statusText}</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; align-items:flex-end">
-                        <div>
-                            <span style="font-size:0.7rem; color:#8b949e; display:block">关机币价</span>
-                            <span class="shutdown-price" style="color:${isBroken ? '#ff7b72' : '#e6edf3'}">$${Math.floor(m.shut).toLocaleString()}</span>
-                        </div>
-                        <div style="font-size:0.75rem; color:#8b949e">${m.hash}T / ${m.watts}W</div>
-                    </div>
-                </div>`;
-                list.insertAdjacentHTML('beforeend', html);
-            });
-        }
-  
-        // === 原有区块逻辑 ===
-        async function fetchBlockHeight(url) {  
-            try {  
-                var controller = new AbortController();  
-                var id = setTimeout(function() { controller.abort(); }, 4000);  
-                var res = await fetch(url, { signal: controller.signal });  
-                clearTimeout(id);  
-                return await res.json();  
-            } catch(e) { return null; }  
-        }  
-  
-        async function updateBlocks() {  
-            var btcHeight = await fetchBlockHeight('https://mempool.space/api/blocks/tip/height');  
-            if(btcHeight) renderBlockData(btcHeight, 1050000, 840000, 600, 'btc');  
-            var ltcData = await fetchBlockHeight('https://api.blockcypher.com/v1/ltc/main');  
-            if(ltcData && ltcData.height) renderBlockData(ltcData.height, 3360000, 2520000, 150, 'ltc');  
-            fetchDifficulty(); 
-        }  
-  
-        function renderBlockData(height, halving, last, time, id) {  
-            document.getElementById(id + '-height').innerText = '#' + height.toLocaleString();  
-            var left = Math.max(0, halving - height);  
-            var totalSeconds = left * time;  
-            var percent = ((height - last) / (halving - last) * 100);  
-            if(percent > 100) percent = 100; if(percent < 0) percent = 0;  
-              
-            document.getElementById(id + '-prog-bar').style.width = percent + "%";  
-            document.getElementById(id + '-prog-txt').innerText = percent.toFixed(2) + "%";  
-            var days = Math.floor(totalSeconds / 86400);  
-            var hours = Math.floor((totalSeconds % 86400) / 3600);  
-            document.getElementById(id + '-timer').innerText = days + "天 " + hours + "时";  
-            var d = new Date(new Date().getTime() + totalSeconds * 1000);  
-            var ds = d.getFullYear() + "/" + (d.getMonth()+1).toString().padStart(2,'0') + "/" + d.getDate().toString().padStart(2,'0') + " " + d.getHours().toString().padStart(2,'0') + ":" + d.getMinutes().toString().padStart(2,'0');  
-            document.getElementById(id + '-date').innerText = "预计: " + ds;  
-        }  
-  
-        async function manualRefresh() {  
-            var btn = document.getElementById('refresh-btn');  
-            btn.innerText = "⏳"; btn.disabled = true; btn.style.opacity = "0.8";  
-              
-            updateDate();  
-            await Promise.all([updatePrice(), updateBlocks()]);  
-  
-            setTimeout(function() {  
-                btn.innerText = "✅";  
-                setTimeout(function() { btn.innerText = "🔄 手动刷新全部"; btn.disabled = false; btn.style.opacity = "1"; }, 1000);  
-            }, 1000);  
-        }  
-  
-        manualRefresh();  
-  
-        setInterval(function() { if (!document.hidden) updatePrice(); }, 10000);  
-        setInterval(function() { if (!document.hidden) { updateBlocks(); updateDate(); } }, 600000);  
-    </script>  
-</body>  
+</script>
+</body>
 </html>
