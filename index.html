@@ -515,7 +515,7 @@ function coinEpoch(c, height){
   }
   return {start:c.effectiveStart, next:c.next, rewardText:c.reward};
 }
-function renderCoin(c, height){
+function renderCoin(c, height, baseT){
   hideErr(c.id+"-err");
   const ep = coinEpoch(c, height);
   $(c.id+"-height").textContent = "#" + height.toLocaleString();
@@ -529,7 +529,7 @@ function renderCoin(c, height){
   $(c.id+"-timer").textContent = left===0 ? "已到达减半高度" : totalSec>=86400 ? Math.floor(totalSec/86400)+"天 "+Math.floor(totalSec%86400/3600)+"时"
     : totalSec>=3600 ? Math.floor(totalSec/3600)+"时 "+Math.floor(totalSec%3600/60)+"分"
     : Math.max(1,Math.round(totalSec/60))+" 分钟";
-  const d = new Date(Date.now()+totalSec*1000);
+  const d = new Date((baseT||Date.now())+totalSec*1000);
   $(c.id+"-date").textContent = left===0 ? "" : "预计 " + d.getFullYear()+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0");
 }
 const HEIGHT_SOURCES = {
@@ -543,16 +543,16 @@ const HEIGHT_SOURCES = {
        async()=>validHeight((await fetchJSON("https://api.bitcore.io/api/BCH/mainnet/block/tip")).height)],
   zec:[async()=>validHeight((await fetchJSON("https://api.blockchair.com/zcash/stats")).data.best_block_height)],
 };
-let blocksTask = null;
+let blocksTask = null, blocksRetryTimer = null, blocksFailStreak = 0;
 function updateBlocks(){
   if(blocksTask) return blocksTask;
   blocksTask = (async ()=>{
     const results = await Promise.all(COINS.map(async c=>{
       for(const src of HEIGHT_SOURCES[c.id]){
-        try{ const h = await src(); if(h){ try{localStorage.setItem('h-'+c.id,JSON.stringify({h,t:Date.now()}))}catch(e){} renderCoin(c,h); return true; } }catch(e){}
+        try{ const h = await src(); if(h){ try{ const prev=JSON.parse(localStorage.getItem('h-'+c.id)||'null'); if(prev&&validHeight(prev.h)&&h<prev.h-50) continue; }catch(e){} try{localStorage.setItem('h-'+c.id,JSON.stringify({h,t:Date.now()}))}catch(e){} renderCoin(c,h); return true; } }catch(e){}
       }
       try{ const cached=JSON.parse(localStorage.getItem('h-'+c.id)||'null');
-        const age=Date.now()-(cached&&cached.t); if(cached && validHeight(cached.h) && Number.isSafeInteger(cached.t) && age>=0 && age<86400000){ renderCoin(c,cached.h);
+        const age=Date.now()-(cached&&cached.t); if(cached && validHeight(cached.h) && Number.isSafeInteger(cached.t) && age>=0 && age<86400000){ renderCoin(c,cached.h,cached.t);
           const ct=new Date(cached.t); showErr(c.id+"-err", "⚠️ "+c.sym+" 实时高度没拉到，下面是 "+(ct.getMonth()+1)+"月"+ct.getDate()+"日 "+String(ct.getHours()).padStart(2,"0")+":"+String(ct.getMinutes()).padStart(2,"0")+" 的高度，倒计时按这个算，稍后自动重试。"); return false; } }catch(e){}
       showErr(c.id+"-err", "⚠️ "+c.sym+" 高度获取失败，倒计时已暂停，稍后自动重试。");
       $(c.id+"-height").textContent = "获取失败";
@@ -561,7 +561,12 @@ function updateBlocks(){
       $(c.id+"-next").textContent = "--"; $(c.id+"-reward").textContent = "--";
       return false;
     }));
-    return results.every(Boolean);
+    const allOk = results.every(Boolean);
+    if(allOk){ blocksFailStreak = 0; if(blocksRetryTimer){ clearTimeout(blocksRetryTimer); blocksRetryTimer = null; } }
+    else if(!blocksRetryTimer){ blocksFailStreak++;
+      const wait = Math.min(30000 * blocksFailStreak, 180000);
+      blocksRetryTimer = setTimeout(()=>{ blocksRetryTimer = null; if(!document.hidden) updateBlocks(); }, wait); }
+    return allOk;
   })().finally(()=>{ blocksTask = null; });
   return blocksTask;
 }
@@ -715,7 +720,7 @@ setInterval(()=>{ if(!document.hidden) updatePrice(); }, 15000);
 setInterval(()=>{ if(!document.hidden){ renderCycle(); renderMiners(); } }, 30000);
 setInterval(()=>{ if(!document.hidden){ updateBlocks(); fetchDifficulty(); fetchCycleLow(); renderCycle(); renderMiners(); } }, 300000);
 document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden){ renderCycle(); renderMiners(); if(Date.now()-lastPriceOk > 20000){ updatePrice(); updateBlocks(); fetchDifficulty(); fetchCycleLow(); } }
+  if(!document.hidden){ renderCycle(); renderMiners(); if(blocksFailStreak>0) updateBlocks(); if(Date.now()-lastPriceOk > 20000){ updatePrice(); updateBlocks(); fetchDifficulty(); fetchCycleLow(); } }
 });
 
 </script>
