@@ -538,7 +538,9 @@ const HEIGHT_SOURCES = {
   ltc:[async()=>validHeight(await fetchText("https://litecoinspace.org/api/blocks/tip/height")),
        async()=>validHeight((await fetchJSON("https://api.blockchair.com/litecoin/stats")).data.best_block_height),
        async()=>validHeight((await fetchJSON("https://api.blockcypher.com/v1/ltc/main")).height)],
-  bch:[async()=>validHeight((await fetchJSON("https://api.blockchair.com/bitcoin-cash/stats")).data.best_block_height)],
+  bch:[async()=>validHeight((await fetchJSON("https://api.blockchair.com/bitcoin-cash/stats")).data.best_block_height),
+       async()=>validHeight((await fetchJSON("https://api.haskoin.com/bch/block/best")).height),
+       async()=>validHeight((await fetchJSON("https://api.bitcore.io/api/BCH/mainnet/block/tip")).height)],
   zec:[async()=>validHeight((await fetchJSON("https://api.blockchair.com/zcash/stats")).data.best_block_height)],
 };
 let blocksTask = null;
@@ -547,9 +549,12 @@ function updateBlocks(){
   blocksTask = (async ()=>{
     const results = await Promise.all(COINS.map(async c=>{
       for(const src of HEIGHT_SOURCES[c.id]){
-        try{ const h = await src(); if(h){ renderCoin(c,h); return true; } }catch(e){}
+        try{ const h = await src(); if(h){ try{localStorage.setItem('h-'+c.id,JSON.stringify({h,t:Date.now()}))}catch(e){} renderCoin(c,h); return true; } }catch(e){}
       }
-      showErr(c.id+"-err", "⚠️ "+c.sym+" 高度获取失败，倒计时已暂停（不显示旧值），稍后自动重试。");
+      try{ const cached=JSON.parse(localStorage.getItem('h-'+c.id)||'null');
+        const age=Date.now()-(cached&&cached.t); if(cached && validHeight(cached.h) && Number.isSafeInteger(cached.t) && age>=0 && age<86400000){ renderCoin(c,cached.h);
+          const ct=new Date(cached.t); showErr(c.id+"-err", "⚠️ "+c.sym+" 实时高度没拉到，下面是 "+(ct.getMonth()+1)+"月"+ct.getDate()+"日 "+String(ct.getHours()).padStart(2,"0")+":"+String(ct.getMinutes()).padStart(2,"0")+" 的高度，倒计时按这个算，稍后自动重试。"); return false; } }catch(e){}
+      showErr(c.id+"-err", "⚠️ "+c.sym+" 高度获取失败，倒计时已暂停，稍后自动重试。");
       $(c.id+"-height").textContent = "获取失败";
       $(c.id+"-timer").textContent = "--"; $(c.id+"-date").textContent = "";
       $(c.id+"-bar").style.width = "0%"; $(c.id+"-pct").textContent = "--"; $(c.id+"-left").textContent = "--";
